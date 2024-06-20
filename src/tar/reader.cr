@@ -44,20 +44,20 @@ module Crystar
 
     # Creates a new reader from the given *io*, yields it to the given block,
     # and closes it at the end.
-    def self.open(io : IO, sync_close = false)
+    def self.open(io : IO, sync_close = false, &)
       reader = new(io, sync_close: sync_close)
       yield reader ensure reader.close
     end
 
     # Creates a new reader from the given *filename*, yields it to the given block,
     # and closes it at the end.
-    def self.open(filename : String)
+    def self.open(filename : String, &)
       reader = new(filename)
       yield reader ensure reader.close
     end
 
     # Yields each entry in the tar to the given block.
-    def each_entry
+    def each_entry(&)
       while entry = next_entry
         yield entry
       end
@@ -75,6 +75,7 @@ module Crystar
     # Any remaining data in the current file is automatically discarded.
     #
     # EOF is returned at the end of the input.
+    # ameba:disable Metrics/CyclomaticComplexity
     def next_entry : Header?
       pax_hdrs = {} of String => String
       gnu_long_name = gnu_long_link = ""
@@ -167,6 +168,7 @@ module Crystar
     #	* Exactly 0 bytes are read and EOF is hit.
     #	* Exactly 1 block of zeros is read and EOF is hit.
     #	* At least 2 blocks of zeros are read.
+    # ameba:disable Metrics/CyclomaticComplexity
     private def read_header
       # Two blocks of zero bytes marks the end of the archive.
       begin
@@ -325,6 +327,7 @@ module Crystar
     # If they are found, then this function reads the sparse map and returns it.
     # This assumes that 0.0 headers have already been converted to 0.1 headers
     # by the PAX header parsing logic.
+    # ameba:disable Metrics/CyclomaticComplexity
     private def read_gnu_sparse_pax_headers(hdr : Header)
       # identify the version of GNU headers
       is1x0 = false
@@ -418,6 +421,7 @@ module Crystar
         super(@fr)
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       def read(slice : Bytes) : Int32
         finished = slice.size >= logical_remaining
         slice = slice[...logical_remaining] if finished
@@ -457,6 +461,7 @@ module Crystar
         n
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       def write_to(w : IO) : Int
         begin
           w.seek(0, IO::Seek::Current)
@@ -521,6 +526,7 @@ module Crystar
   end
 
   # merg_pax merges pax_hdrs into hdr for all relevant fields of Header.
+  # ameba:disable Metrics/CyclomaticComplexity
   def merge_pax(hdr : Header, pax_hdrs : Hash(String, String))
     pax_hdrs.each do |k, v|
       next if v.blank? # Keep the original USTAR value

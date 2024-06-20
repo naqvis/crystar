@@ -18,7 +18,7 @@ module Crystar
   #       name: "Your file Name",
   #       size: 100_i64,  # Contents size
   #       mode: 0o644_i64 # Permission and mode bits
-  #       # ..... Look into `Crystar::Header`
+  #     # ..... Look into `Crystar::Header`
   #     )
   #     tar.write_header hdr
   #     tar.write "your file contents".to_slice
@@ -59,14 +59,14 @@ module Crystar
 
     # Creates a new writer to the given *io*, yields it to the given block,
     # and closes it at the end.
-    def self.open(io : IO, sync_close = false)
+    def self.open(io : IO, sync_close = false, &)
       writer = new(io, sync_close: sync_close)
       yield writer ensure writer.close
     end
 
     # Creates a new writer to the given *filename*, yields it to the given block,
     # and closes it at the end.
-    def self.open(filename : String)
+    def self.open(filename : String, &)
       writer = new(filename)
       yield writer ensure writer.close
     end
@@ -192,7 +192,7 @@ module Crystar
       is_global = hdr.flag == XGLOBAL_HEADER
       if pax_hdrs.size > 0 || is_global
         # Sort keys for deterministic ordering.
-        keys = pax_hdrs.keys.sort
+        keys = pax_hdrs.keys.sort!
 
         # Write each record to a buffer
         data = String.build do |buf|
@@ -391,6 +391,7 @@ module Crystar
         super(@fw)
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       def write(slice : Bytes) : Nil
         overwrite = slice.size > logical_remaining
         slice = slice[...logical_remaining] if overwrite
@@ -429,6 +430,7 @@ module Crystar
         raise IO::EOFError.new if overwrite
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       def read_from(r : IO) : Int
         begin
           r.seek(0, IO::Seek::Current)

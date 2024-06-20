@@ -25,9 +25,9 @@ end
 File.open("test.tar") do |file|
   Crystar::Reader.open(file) do |tar|
     tar.each_entry do |entry|
-      p "Contents of #{entry.name}"
+      puts "Contents of #{entry.name}"
       IO.copy entry.io, STDOUT
-      p ""
+      puts ""
     end
   end
 end

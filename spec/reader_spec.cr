@@ -433,7 +433,7 @@ module Crystar
       vectors.each do |v|
         File.open(v.file) do |file|
           Crystar::Reader.open(file) do |tar|
-            p "Reading Crystar: #{v.file}"
+            puts "Reading Crystar: #{v.file}"
             hdrs = Array(Header).new
             chksums = Array(String).new
             tar.each_entry do |entry|
@@ -477,7 +477,7 @@ module Crystar
       vectors.each do |f|
         File.open(f) do |file|
           Crystar::Reader.open(file) do |tar|
-            p "Reading Crystar: #{f}"
+            puts "Reading Crystar: #{f}"
             expect_raises(Crystar::Error, "invalid tar header") do
               tar.each_entry do |_|
               end

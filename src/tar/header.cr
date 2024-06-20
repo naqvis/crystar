@@ -115,6 +115,7 @@ module Crystar
     # As a by-product of checking the fields, this function returns pax_hdrs, which
     # contain all fields that could not be directly encoded.
     # A value receiver ensures that this method does not mutate the source Header.
+    # ameba:disable Metrics/CyclomaticComplexity
     protected def allowed_formats
       format = Format.flags(USTAR, PAX, GNU)
       pax_hdrs = {} of String => String
@@ -435,6 +436,7 @@ module Crystar
       File::Permissions.new(mode)
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     def type : File::Type
       t = File::Type::File
       m = header.mode.to_u32 & ~File::Permissions::All.value
@@ -500,6 +502,7 @@ module Crystar
   # file_info_header creates a partially-populated Header from *fi*.
   # If *fi* describes a symlink, this records link as the link target.
   # If *fi* describes a directory, a slash is appended to the name.
+  # ameba:disable Metrics/CyclomaticComplexity
   def file_info_header(fi : File, link : String)
     info = File.info(fi.path, follow_symlinks: false)
     bname = File.basename fi.path
