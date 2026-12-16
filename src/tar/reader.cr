@@ -403,6 +403,13 @@ module Crystar
         n
       end
 
+      # Clamped to this entry's remaining bytes, so callers never see the next entry.
+      # Needed because `IO#peek` returns `nil` by default, which makes block readers
+      # (e.g. gzip) fall back to reading one byte at a time.
+      def peek : Bytes?
+        @io.peek.try { |bytes| bytes[0, Math.min(bytes.size, @nb)] }
+      end
+
       def write_to(w : IO) : Int
         IO.copy self, w
       end
@@ -416,6 +423,9 @@ module Crystar
       end
     end
 
+    # No `peek` override on purpose: holes are synthesized, not stored in the raw
+    # IO, so peeking raw bytes would be wrong; `nil` keeps the safe byte-by-byte
+    # fallback. A hole-aware `peek` could speed up block readers (e.g. gzip).
     private class SparseFileReader < FileReader
       def initialize(@fr : FileReader, @sp : SparseHoles, @pos : Int64)
         super(@fr)

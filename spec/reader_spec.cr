@@ -1,5 +1,6 @@
 require "./spec_helper"
 require "digest/md5"
+require "compress/gzip"
 
 module Crystar
   private struct TestInput
@@ -485,6 +486,44 @@ module Crystar
           end
         end
       end
+    end
+
+    it "Test peek of a file" do
+      File.open("spec/testdata/gnu.tar") do |file|
+        Crystar::Reader.open(file) do |tar|
+          contents = [] of String
+          tar.each_entry do |entry|
+            # peek must stop at the end of the entry
+            # (the raw IO would also include the next entry)
+            contents << String.new(entry.io.peek || Bytes.empty)
+            entry.io.skip(entry.size)
+            entry.io.peek.should eq(Bytes.empty)
+          end
+          contents.should eq(["Kilts", "Google.com\n"])
+        end
+      end
+    end
+
+    it "Test Reader with a gzip file (read with peek)" do
+      text = "Hello Crystar! " * 10_000
+      gzipped = IO::Memory.new
+      Compress::Gzip::Writer.open(gzipped) { |gzip| gzip << text }
+
+      io = IO::Memory.new
+      Crystar::Writer.open(io) do |tar|
+        {"text.gz" => gzipped.to_slice, "small.txt" => "Kilts".to_slice}.each do |name, content|
+          tar.write_header(Header.new(name: name, mode: 0o600_i64, size: content.size.to_i64))
+          tar.write(content)
+        end
+      end
+
+      contents = [] of String
+      Crystar::Reader.open(io.rewind) do |tar|
+        tar.each_entry do |entry|
+          contents << (entry.name.ends_with?(".gz") ? Compress::Gzip::Reader.open(entry.io, &.gets_to_end) : entry.io.gets_to_end)
+        end
+      end
+      contents.should eq([text, "Kilts"])
     end
   end
 end
